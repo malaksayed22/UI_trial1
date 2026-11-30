@@ -142,9 +142,15 @@
   grid-area: 1 / 1;
 }
 
+/* The words are server-rendered stacked; keep them hidden until GSAP plays them one at a time. */
+.preloader [data-word] {
+  opacity: 0;
+  visibility: hidden;
+}
+
 /* If JS never runs, the preloader must not trap the page. */
 .preloader {
-  animation: preloader-failsafe 0s 6s forwards;
+  animation: preloader-failsafe 0s 9s forwards;
 }
 
 @keyframes preloader-failsafe {

@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { CommandPalette, PaletteTrigger } from "@/components/command-palette";
 import { consolePaletteItems } from "@/components/palette-items";
-import { BrandMark } from "@/components/ui/brand-mark";
+import { BrandMark, BrandWordmark } from "@/components/ui/brand-mark";
 import { cn } from "@/lib/cn";
 import type { DataSourceKind, Viewer } from "@/types";
 import { routes } from "@/lib/routes";
@@ -77,11 +77,9 @@ export const AppShell = ({
       >
         <div className="mb-8 flex items-center justify-between px-2">
           <Link href={routes.overview} className="flex items-center gap-3">
-            <BrandMark className="text-ink" />
+            <BrandMark />
             <span>
-              <span className="block text-[15px] font-medium tracking-tight">
-                TrustOps
-              </span>
+              <BrandWordmark className="block text-base" />
               <span className="block font-mono text-[11px] tracking-wider text-faint">
                 Reliability console
               </span>

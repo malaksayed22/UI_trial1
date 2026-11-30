@@ -4,7 +4,7 @@ import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { PaletteTrigger } from "@/components/command-palette";
-import { BrandMark } from "@/components/ui/brand-mark";
+import { BrandMark, BrandWordmark } from "@/components/ui/brand-mark";
 import { cn } from "@/lib/cn";
 import { routes } from "@/lib/routes";
 import { gsap, ScrollTrigger, useGSAP } from "./motion";
@@ -58,10 +58,8 @@ export const LandingNav = () => {
         className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-8"
       >
         <a href="#top" className="flex items-center gap-3">
-          <BrandMark className="text-ink" />
-          <span className="text-[15px] font-medium tracking-tight">
-            TrustOps
-          </span>
+          <BrandMark />
+          <BrandWordmark className="text-[17px]" />
         </a>
 
         <ul className="hidden items-center gap-1 md:flex">

@@ -4,7 +4,8 @@ import { useRef } from "react";
 import { DecisionBadge } from "@/components/ui/decision-badge";
 import { cn } from "@/lib/cn";
 import { TRACE_DURATION_MS, TRACE_EVENT_COUNT, TRACE_ID, traceSpans, type SpanTone } from "./data";
-import { gsap, MOTION_OK, useGSAP } from "./motion";
+import { introGate } from "./intro-gate";
+import { gsap, MOTION_OK, ScrollTrigger, useGSAP } from "./motion";
 
 const AXIS_TICKS = [0, 0.25, 0.5, 0.75, 1] as const;
 const REPLAY_SECONDS = 4.4;
@@ -36,8 +37,9 @@ const findings = [
 const percentOf = (ms: number) => (ms / TRACE_DURATION_MS) * 100;
 
 /**
- * A looping replay of the reviewed approval-bypass trace. The DOM is authored in
- * its final state, so reduced-motion users and no-JS renders see the verdict.
+ * A replay of the reviewed approval-bypass trace: it plays once as it scrolls into
+ * view, then stays on the verdict. The DOM is authored in its final state, so
+ * reduced-motion users and no-JS renders see the verdict.
  */
 export const TraceReplay = () => {
   const root = useRef<HTMLDivElement>(null);
@@ -58,18 +60,18 @@ export const TraceReplay = () => {
         const secondsAt = (ms: number) => SWEEP_START + (ms / TRACE_DURATION_MS) * REPLAY_SECONDS;
         const sweepEnd = SWEEP_START + REPLAY_SECONDS;
 
-        const tl = gsap.timeline({ repeat: -1, defaults: { ease: "power3.out" } });
+        // Start from the empty "scoring" state straight away, so nothing flashes when the replay is triggered.
+        gsap.set(rows, { opacity: 0, y: 10 });
+        gsap.set(bars, { scaleX: 0 });
+        gsap.set(playhead, { left: "0%", autoAlpha: 1 });
+        gsap.set(scoring, { autoAlpha: 1 });
+        gsap.set(verdict, { autoAlpha: 0, scale: 0.94 });
+        gsap.set(findingRows, { autoAlpha: 0, x: 8 });
+        if (confidence) confidence.textContent = "0.00";
 
-        tl.set(rows, { opacity: 0, y: 10 })
-          .set(bars, { scaleX: 0 })
-          .set(playhead, { left: "0%", autoAlpha: 1 })
-          .set(scoring, { autoAlpha: 1 })
-          .set(verdict, { autoAlpha: 0, scale: 0.94 })
-          .set(findingRows, { autoAlpha: 0, x: 8 })
-          .call(() => {
-            if (confidence) confidence.textContent = "0.00";
-          })
-          .to(playhead, { left: "100%", duration: REPLAY_SECONDS, ease: "none" }, SWEEP_START);
+        const tl = gsap.timeline({ paused: true, defaults: { ease: "power3.out" } });
+
+        tl.to(playhead, { left: "100%", duration: REPLAY_SECONDS, ease: "none" }, SWEEP_START);
 
         traceSpans.forEach((span, index) => {
           const at = secondsAt(span.startMs);
@@ -97,10 +99,20 @@ export const TraceReplay = () => {
             },
             sweepEnd + 0.2
           )
-          .to(findingRows, { autoAlpha: 1, x: 0, duration: 0.5, stagger: 0.12 }, sweepEnd + 0.35)
-          .to([rows, verdict, findingRows], { opacity: 0, duration: 0.6, ease: "power2.in" }, sweepEnd + 5.2);
+          .to(findingRows, { autoAlpha: 1, x: 0, duration: 0.5, stagger: 0.12 }, sweepEnd + 0.35);
+
+        // Plays once, when the replay scrolls into view (and the intro is done), then rests on the verdict.
+        const trigger = ScrollTrigger.create({
+          trigger: root.current,
+          start: "top 75%",
+          once: true,
+          onEnter: () => {
+            introGate.then(() => tl.play());
+          },
+        });
 
         return () => {
+          trigger.kill();
           tl.kill();
         };
       });

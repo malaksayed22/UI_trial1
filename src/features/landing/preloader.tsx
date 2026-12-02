@@ -7,6 +7,12 @@ import { gsap, MOTION_OK, MOTION_REDUCED, useGSAP } from "./motion";
 const SEEN_KEY = "trustops:intro-seen";
 const WORDS = ["Trace", "Evidence", "Decision"] as const;
 
+/** Seconds. WORD_HOLD is how long a word stays fully legible before it leaves. */
+const WORD_START = 0.2;
+const WORD_IN = 0.5;
+const WORD_HOLD = 0.6;
+const WORD_OUT = 0.3;
+
 const hasSeenIntro = () => {
   try {
     return sessionStorage.getItem(SEEN_KEY) === "1";
@@ -63,24 +69,33 @@ export const Preloader = () => {
           },
         });
 
+        // Words play strictly one after another: each fully leaves before the next enters.
+        const lastIndex = words.length - 1;
+        const wordSlot = WORD_IN + WORD_HOLD + WORD_OUT;
+        const wordsEnd = WORD_START + lastIndex * wordSlot + WORD_IN + WORD_HOLD;
+
         tl.to(progress, {
           value: 100,
-          duration: 2.1,
+          duration: wordsEnd,
           ease: "power2.inOut",
           onUpdate: () => {
             if (counter) counter.textContent = String(Math.round(progress.value)).padStart(3, "0");
           },
         });
         words.forEach((word, index) => {
-          const at = 0.1 + index * 0.65;
-          tl.to(word, { autoAlpha: 1, yPercent: 0, filter: "blur(0px)", duration: 0.5, ease: "expo.out" }, at);
-          if (index < words.length - 1) {
-            tl.to(word, { autoAlpha: 0, yPercent: -40, filter: "blur(8px)", duration: 0.3, ease: "power2.in" }, at + 0.5);
+          const at = WORD_START + index * wordSlot;
+          tl.to(word, { autoAlpha: 1, yPercent: 0, filter: "blur(0px)", duration: WORD_IN, ease: "expo.out" }, at);
+          if (index < lastIndex) {
+            tl.to(
+              word,
+              { autoAlpha: 0, yPercent: -40, filter: "blur(8px)", duration: WORD_OUT, ease: "power2.in" },
+              at + WORD_IN + WORD_HOLD
+            );
           }
         });
-        tl.to(q("[data-chrome]"), { autoAlpha: 0, duration: 0.3 }, 2.15)
-          .call(openIntroGate, [], 2.35)
-          .to(el, { yPercent: -100, duration: 1, ease: "expo.inOut" }, 2.3);
+        tl.to(q("[data-chrome]"), { autoAlpha: 0, duration: 0.3 }, wordsEnd)
+          .call(openIntroGate, [], wordsEnd + 0.2)
+          .to(el, { yPercent: -100, duration: 1, ease: "expo.inOut" }, wordsEnd + 0.15);
 
         return () => {
           page.style.overflow = "";

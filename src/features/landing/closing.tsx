@@ -3,7 +3,7 @@
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
-import { BrandMark } from "@/components/ui/brand-mark";
+import { BrandMark, BrandWordmark } from "@/components/ui/brand-mark";
 import { routes } from "@/lib/routes";
 import { gsap, MOTION_OK, MOTION_REDUCED, SplitText, useGSAP } from "./motion";
 import { Magnetic } from "./primitives";
@@ -78,9 +78,11 @@ export const Closing = () => {
       <footer className="relative border-t border-line">
         <div className="mx-auto flex max-w-7xl flex-col gap-6 px-5 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <div className="flex items-center gap-3">
-            <BrandMark className="text-ink" />
+            <BrandMark />
             <div>
-              <p className="text-sm font-medium tracking-tight">TrustOps</p>
+              <p>
+                <BrandWordmark className="text-base" />
+              </p>
               <p className="font-mono text-[11px] text-faint">Trace-based reliability</p>
             </div>
           </div>

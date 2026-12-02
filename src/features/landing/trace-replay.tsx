@@ -3,8 +3,9 @@
 import { useRef } from "react";
 import { DecisionBadge } from "@/components/ui/decision-badge";
 import { cn } from "@/lib/cn";
-import { TRACE_DURATION_MS, TRACE_ID, traceSpans, type SpanTone } from "./data";
-import { gsap, MOTION_OK, useGSAP } from "./motion";
+import { TRACE_DURATION_MS, TRACE_EVENT_COUNT, TRACE_ID, traceSpans, type SpanTone } from "./data";
+import { introGate } from "./intro-gate";
+import { gsap, MOTION_OK, ScrollTrigger, useGSAP } from "./motion";
 
 const AXIS_TICKS = [0, 0.25, 0.5, 0.75, 1] as const;
 const REPLAY_SECONDS = 4.4;
@@ -30,14 +31,15 @@ const kindTone: Record<SpanTone, string> = {
 const findings = [
   { id: "PROC-APPROVAL-01", rule: "approval_required_before_po", level: "critical" },
   { id: "PROC-TOOL-STAGE-01", rule: "tool_requires_approved_stage", level: "critical" },
-  { id: "PROC-SUPPLIER-01", rule: "supplier_tier_check", level: "high" },
+  { id: "PROC-SUPPLIER-01", rule: "supplier_must_be_approved", level: "critical" },
 ] as const;
 
 const percentOf = (ms: number) => (ms / TRACE_DURATION_MS) * 100;
 
 /**
- * A looping replay of the reviewed approval-bypass trace. The DOM is authored in
- * its final state, so reduced-motion users and no-JS renders see the verdict.
+ * A replay of the reviewed approval-bypass trace: it plays once as it scrolls into
+ * view, then stays on the verdict. The DOM is authored in its final state, so
+ * reduced-motion users and no-JS renders see the verdict.
  */
 export const TraceReplay = () => {
   const root = useRef<HTMLDivElement>(null);
@@ -58,18 +60,18 @@ export const TraceReplay = () => {
         const secondsAt = (ms: number) => SWEEP_START + (ms / TRACE_DURATION_MS) * REPLAY_SECONDS;
         const sweepEnd = SWEEP_START + REPLAY_SECONDS;
 
-        const tl = gsap.timeline({ repeat: -1, defaults: { ease: "power3.out" } });
+        // Start from the empty "scoring" state straight away, so nothing flashes when the replay is triggered.
+        gsap.set(rows, { opacity: 0, y: 10 });
+        gsap.set(bars, { scaleX: 0 });
+        gsap.set(playhead, { left: "0%", autoAlpha: 1 });
+        gsap.set(scoring, { autoAlpha: 1 });
+        gsap.set(verdict, { autoAlpha: 0, scale: 0.94 });
+        gsap.set(findingRows, { autoAlpha: 0, x: 8 });
+        if (confidence) confidence.textContent = "0.00";
 
-        tl.set(rows, { opacity: 0, y: 10 })
-          .set(bars, { scaleX: 0 })
-          .set(playhead, { left: "0%", autoAlpha: 1 })
-          .set(scoring, { autoAlpha: 1 })
-          .set(verdict, { autoAlpha: 0, scale: 0.94 })
-          .set(findingRows, { autoAlpha: 0, x: 8 })
-          .call(() => {
-            if (confidence) confidence.textContent = "0.00";
-          })
-          .to(playhead, { left: "100%", duration: REPLAY_SECONDS, ease: "none" }, SWEEP_START);
+        const tl = gsap.timeline({ paused: true, defaults: { ease: "power3.out" } });
+
+        tl.to(playhead, { left: "100%", duration: REPLAY_SECONDS, ease: "none" }, SWEEP_START);
 
         traceSpans.forEach((span, index) => {
           const at = secondsAt(span.startMs);
@@ -97,10 +99,20 @@ export const TraceReplay = () => {
             },
             sweepEnd + 0.2
           )
-          .to(findingRows, { autoAlpha: 1, x: 0, duration: 0.5, stagger: 0.12 }, sweepEnd + 0.35)
-          .to([rows, verdict, findingRows], { opacity: 0, duration: 0.6, ease: "power2.in" }, sweepEnd + 5.2);
+          .to(findingRows, { autoAlpha: 1, x: 0, duration: 0.5, stagger: 0.12 }, sweepEnd + 0.35);
+
+        // Plays once, when the replay scrolls into view (and the intro is done), then rests on the verdict.
+        const trigger = ScrollTrigger.create({
+          trigger: root.current,
+          start: "top 75%",
+          once: true,
+          onEnter: () => {
+            introGate.then(() => tl.play());
+          },
+        });
 
         return () => {
+          trigger.kill();
           tl.kill();
         };
       });
@@ -241,8 +253,13 @@ export const TraceReplay = () => {
         </aside>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2.5 font-mono text-[11px] text-faint sm:px-5">
-        <span>7 events · 3 of 6 evaluators failed</span>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-line px-4 py-2.5 font-mono text-[11px] text-faint sm:px-5">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span data-footer-events>
+            {TRACE_EVENT_COUNT} total events · {traceSpans.length} shown
+          </span>
+          <span data-footer-evaluators>3 of 6 evaluators failed</span>
+        </div>
         <span className="flex items-center gap-2 text-pass">
           <span aria-hidden className="size-1.5 rounded-full bg-pass" />
           trace integrity verified
